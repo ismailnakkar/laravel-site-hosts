@@ -1,0 +1,65 @@
+{
+    "name": "ismailnakkar/laravel-site-hosts",
+    "description": "The hosts one Laravel app serves, read from config in one canonical form: request checks, URLs built on a named host, own-host matching and TrustHosts patterns.",
+    "keywords": [
+        "laravel",
+        "hosts",
+        "domains",
+        "urls",
+        "trusted-hosts"
+    ],
+    "homepage": "https://github.com/ismailnakkar/laravel-site-hosts",
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Ismail Nakkar",
+            "email": "juge.steam@gmail.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/ismailnakkar/laravel-site-hosts/issues"
+    },
+    "require": {
+        "php": "^8.4",
+        "ext-intl": "*",
+        "laravel/framework": "^13.0"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.24",
+        "larastan/larastan": "^3.12",
+        "laravel/pint": "^1.27",
+        "orchestra/testbench": "^11.0",
+        "phpunit/phpunit": "^12.5.8 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "SiteHosts\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SiteHosts\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "lint": "vendor/bin/pint",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=1G",
+        "check": [
+            "@lint --test",
+            "@analyse --no-progress",
+            "@test"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SiteHosts\\SiteHostsServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
