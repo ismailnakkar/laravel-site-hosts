@@ -8,6 +8,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SiteHosts\Host;
 use SiteHosts\SiteHosts;
+use SiteHosts\Tests\Fixtures\AppHost;
 
 /** The one form a configured host takes, and every other refused rather than cleaned. */
 final class AddressTest extends TestCase
@@ -122,6 +123,34 @@ final class AddressTest extends TestCase
         $this->assertSame('http://short.test:8080/abc', SiteHosts::url(Host::short, 'abc'));
         $this->assertSame('http://short.test:8080/abc?x=1#y', SiteHosts::url(Host::short, '//abc?x=1#y'));
         $this->assertSame('https://main.test/fr/terms', SiteHosts::get(Host::main)->url('/fr/terms'));
+    }
+
+    public function test_a_host_is_the_configured_host_alone(): void
+    {
+        $this->assertSame('main.test', SiteHosts::host(Host::main));
+        $this->assertSame('short.test', SiteHosts::host(Host::short));
+    }
+
+    public function test_an_app_role_s_host_drops_its_port(): void
+    {
+        $this->assertSame('api.test', SiteHosts::host(AppHost::api)); // configured as https://api.test:8443
+    }
+
+    public function test_an_unset_host_has_no_host_and_names_its_key(): void
+    {
+        $this->expectExceptionObject(new LogicException('app.download_url is not set: give it the download URL, scheme://host[:port].'));
+
+        SiteHosts::host(AppHost::download);
+    }
+
+    public function test_a_non_canonical_host_throws_naming_its_key(): void
+    {
+        config(['site-hosts.short' => 'https://Short.test']);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageMatches('/^site-hosts\.short must be exactly scheme:\/\/host\[:port\]/');
+
+        SiteHosts::host(Host::short);
     }
 
     public function test_an_unset_host_has_no_url(): void

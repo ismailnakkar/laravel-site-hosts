@@ -51,6 +51,15 @@ final class SiteHosts
         return $address !== null && $request->getHost() === $address->host();
     }
 
+    /**
+     * The host alone, lowercase with no scheme or port: what Route::domain() takes. Throws a LogicException naming the
+     * key when unset or not canonical, as get() does.
+     */
+    public static function host(Role $role): string
+    {
+        return self::get($role)->host();
+    }
+
     /** $path from this host's root, on its configured scheme and port. */
     public static function url(Role $role, string $path = ''): string
     {

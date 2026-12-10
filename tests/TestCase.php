@@ -42,7 +42,7 @@ abstract class TestCase extends Testbench
     /** @param  Router  $router */
     protected function defineRoutes($router): void
     {
-        $router->domain(SiteHosts::get(AppHost::api)->host())->get('v1/ping', fn () => 'pong')->name('api.ping');
+        $router->domain(SiteHosts::host(AppHost::api))->get('v1/ping', fn () => 'pong')->name('api.ping');
         $router->get('_host', fn (Request $request) => $request->getHost());
         $router->get('_short/{alias}', fn (string $alias) => SiteHosts::route(Host::short, 'page', ['alias' => $alias]));
         $router->get('{alias}', fn () => 'page')->name('page');

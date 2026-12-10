@@ -25,7 +25,7 @@ PHP 8.4+ with `intl`, and Laravel 13. Your app must also:
 ## Install
 
 ```bash
-composer require ismailnakkar/laravel-site-hosts:^1.0
+composer require ismailnakkar/laravel-site-hosts:^1.1
 ```
 
 The provider only merges the config. To change it (to register your own hosts' enum, say), publish it:
@@ -167,11 +167,12 @@ answers on in `extra` (a former domain).
 
 ### Route::domain
 
-`Route::domain()` takes the host alone; `Address::host()` gives it, port dropped:
+`Route::domain()` takes the host alone; `SiteHosts::host()` gives it, scheme and port dropped, and throws as `get()`
+does when the host is unset or not canonical:
 
 ```php
-Route::domain(SiteHosts::get(AppHost::api)->host())->group(base_path('routes/api.php'));
-Route::domain(SiteHosts::get(Host::main)->host())->group(/* … */);
+Route::domain(SiteHosts::host(AppHost::api))->group(base_path('routes/api.php'));
+Route::domain(SiteHosts::host(Host::main))->group(/* … */);
 ```
 
 A host left unset is a route group with no domain only if you write it so:
@@ -183,6 +184,7 @@ A host left unset is a route group with no domain only if you write it so:
 |---|---|
 | `SiteHosts::find(Role $role): ?Address` | The host's address; null when unset |
 | `SiteHosts::get(Role $role): Address` | The same; throws when unset |
+| `SiteHosts::host(Role $role): string` | The host alone, for `Route::domain()`; throws when unset |
 | `SiteHosts::is(Request $request, Role $role): bool` | The request came in on this host |
 | `SiteHosts::url(Role $role, string $path = ''): string` | A path on this host |
 | `SiteHosts::route(Role $role, BackedEnum\|string $name, array $parameters = []): string` | A named route on this host |
@@ -222,7 +224,10 @@ The package's own suite: `composer check` (Pint, PHPStan, PHPUnit; no database).
 
 ## Upgrading
 
-1.0.0 is the first release: nothing to upgrade from.
+### From 1.0
+
+Nothing to change. You may replace `SiteHosts::get($role)->host()` with `SiteHosts::host($role)`, which returns the
+same string and throws the same `LogicException`.
 
 ## License
 
