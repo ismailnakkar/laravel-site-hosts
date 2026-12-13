@@ -11,6 +11,7 @@ use LogicException;
 use SiteHosts\Host;
 use SiteHosts\SiteHosts;
 use SiteHosts\Tests\Fixtures\AppHost;
+use SiteHosts\Tests\Fixtures\RouteName;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 
 /** A route built on a named host: its configured scheme and port, whichever host or context builds it. */
@@ -61,6 +62,21 @@ final class RouteTest extends TestCase
         $this->expectExceptionObject(new LogicException('Route [api.ping] is bound to api.test, not to the short host short.test.'));
 
         SiteHosts::route(Host::short, 'api.ping');
+    }
+
+    public function test_an_enum_route_name_builds_as_its_value_does(): void
+    {
+        $this->assertSame(
+            SiteHosts::route(Host::short, 'page', ['alias' => 'abc']),
+            SiteHosts::route(Host::short, RouteName::page, ['alias' => 'abc']),
+        );
+    }
+
+    public function test_an_enum_route_name_bound_to_another_host_s_domain_throws(): void
+    {
+        $this->expectExceptionObject(new LogicException('Route [api.ping] is bound to api.test, not to the short host short.test.'));
+
+        SiteHosts::route(Host::short, RouteName::ping);
     }
 
     public function test_an_unknown_route_throws_as_route_does(): void

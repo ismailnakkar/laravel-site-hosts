@@ -13,7 +13,7 @@ It also gives the patterns for Laravel's `TrustHosts`.
 
 ## Requirements
 
-PHP 8.4+ with `intl`, and Laravel 13. Your app must also:
+PHP 8.5+ with `intl`, and Laravel 13. Your app must also:
 
 - **Set every host a route names**, wherever artisan boots. Routes load on every boot, `composer install`'s
   `package:discover` and CI's `key:generate` included, and `SiteHosts::get()` throws on an unset host. Give CI the same
@@ -25,7 +25,7 @@ PHP 8.4+ with `intl`, and Laravel 13. Your app must also:
 ## Install
 
 ```bash
-composer require ismailnakkar/laravel-site-hosts:^1.1
+composer require ismailnakkar/laravel-site-hosts:^1.2
 ```
 
 The provider only merges the config. To change it (to register your own hosts' enum, say), publish it:
@@ -57,9 +57,9 @@ php artisan vendor:publish --tag=site-hosts-config
 
 Anything else throws a `LogicException` naming the key, never cleaned silently: an uppercase scheme or host, a path or
 a trailing slash (`https://example.com/`), a query or fragment, a trailing dot, a raw IDN or full-width host, user info,
-an underscore, a port outside 1–65535 or with a leading zero, and a bare host (`example.com`, `example.com:8000`,
-`//example.com`). One form means every reader of the same env value (a CORS key, a package's route domain) sees the
-same string. An unset host is `null` or `''`.
+an underscore, an IP address in a form a browser rewrites (`127.1`, `[0:0:0:0:0:0:0:1]`), a port outside 1–65535 or
+with a leading zero, and a bare host (`example.com`, `example.com:8000`, `//example.com`). One form means every reader
+of the same env value (a CORS key, a package's route domain) sees the same string. An unset host is `null` or `''`.
 
 `extra` takes bare hosts in the same form: no scheme, port or trailing dot.
 
@@ -141,10 +141,12 @@ SiteHosts::owns('magnet:?xt=urn:btih:abc');       // false: no host
   `www.`, once.
 - `ownsHost()` folds the host it is given: an IDN or full-width form (UTS46, nontransitional), case, a port, a trailing
   dot and one leading `www.`.
-- `owns()` takes an absolute URL, one with a scheme and a host, and finds its host as a browser does for an http(s)
-  URL: padding, tabs and newlines dropped, a backslash read as a slash, the host percent-decoded
-  (`https://example.com\@other.com/` is on `example.com`). Parse anything looser (a URL typed without its scheme, a
-  bare alias) yourself and pass the host to `ownsHost()`: the package never guesses whether `abc` is a host.
+- `owns()` takes an absolute URL, one with a scheme and a host, and finds its host as a browser does, with PHP's
+  WHATWG URL parser (`Uri\WhatWg\Url`): padding, tabs and newlines dropped, a backslash read as a slash, the host
+  percent-decoded and an IPv4 address in any form a browser opens (`https://example.com\@other.com/` is on
+  `example.com`, `https:example.com/` too, `http://2130706433/` on `127.0.0.1`). Parse anything looser (a URL typed
+  without its scheme, a bare alias) yourself and pass the host to `ownsHost()`: the package never guesses whether `abc`
+  is a host.
 
 ### TrustHosts
 
@@ -160,10 +162,10 @@ use SiteHosts\SiteHosts;
 
 Each `own()` host, the asset host (`app.asset_url`, `ASSET_URL`) and Horizon's (`horizon.domain`, `HORIZON_DOMAIN`,
 where set) is trusted with or without `www.` and a trailing dot, so a request there reaches the app's own redirect; a
-request with any other Host header gets a 400. The asset and Horizon values are read as Laravel reads them, a URL or a
-bare host, and only their host is used; they are trusted, never own. The closure is read per request, after config
-loads. `TrustHosts` does nothing in local and testing runs: before turning it on, list every other host production
-answers on in `extra` (a former domain).
+request with any other Host header gets a 400. `ASSET_URL` is read as Laravel reads it, a URL or a path; the Horizon
+domain as a URL or a bare host; only their host is used, and they are trusted, never own. The closure is read per
+request, after config loads. `TrustHosts` does nothing in local and testing runs: before turning it on, list every
+other host production answers on in `extra` (a former domain).
 
 ### Route::domain
 
@@ -224,10 +226,26 @@ The package's own suite: `composer check` (Pint, PHPStan, PHPUnit; no database).
 
 ## Upgrading
 
+### From 1.1
+
+1.2 requires PHP 8.5, for its native URL parser.
+
+- `owns()` reads the host as a browser does in more cases: `https:///example.com/` and `https:example.com/` are on
+  `example.com`, an IPv4 address in a form a browser rewrites (`http://2130706433/`) on its dotted host, and a host
+  with a percent-encoded character no host may hold (`%3A`) on none.
+- A host value or `extra` entry that is an IP address in a form a browser rewrites (`127.1`, `[0:0:0:0:0:0:0:1]`) now
+  throws: write it as the browser does (`127.0.0.1`, `[::1]`).
+- `ASSET_URL` gives a trusted host only as a URL (`https://cdn.example.com`, `//cdn.example.com`): a path alone, or a
+  bare host, which Laravel reads as a path, adds none.
+
+Require `"ismailnakkar/laravel-site-hosts": "^1.2"`.
+
 ### From 1.0
 
 Nothing to change. You may replace `SiteHosts::get($role)->host()` with `SiteHosts::host($role)`, which returns the
 same string and throws the same `LogicException`.
+
+Require `"ismailnakkar/laravel-site-hosts": "^1.1"`.
 
 ## License
 

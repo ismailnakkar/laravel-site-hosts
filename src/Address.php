@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SiteHosts;
 
 use LogicException;
+use Uri\WhatWg\Url;
 
 /** One configured host: a scheme, a lowercase ASCII host and an optional port, nothing else. */
 final readonly class Address
@@ -54,16 +55,11 @@ final readonly class Address
      */
     public static function isCanonicalHost(string $host): bool
     {
-        if (str_starts_with($host, '[')) {
-            return str_ends_with($host, ']')
-                && $host === strtolower($host)
-                && filter_var(substr($host, 1, -1), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
-        }
-
-        // FILTER_FLAG_HOSTNAME refuses an underscore and non-ASCII; UTS46 lowercases, maps and refuses bad punycode.
-        return filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
+        // The browser's parser rewrites any other form (case, an IDN, `127.1`, an uncompressed IPv6) and keeps a
+        // trailing dot; FILTER_FLAG_HOSTNAME refuses an underscore and an edge hyphen, which it keeps too.
+        return (str_starts_with($host, '[') || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false)
             && ! str_ends_with($host, '.')
-            && self::toAscii($host) === $host;
+            && Url::parse(Scheme::http->value . '://' . $host)?->getAsciiHost() === $host;
     }
 
     /**

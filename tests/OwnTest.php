@@ -93,7 +93,7 @@ final class OwnTest extends TestCase
         return [
             'https'                 => ['https://short.test/abc', true],
             'another scheme'        => ['http://main.test/abc', true],
-            'uppercase'             => ['http://EXE.TEST/abc', false],
+            'an uppercase stranger' => ['http://STRANGER.TEST/abc', false],
             'uppercase own'         => ['HTTP://SHORT.TEST/abc', true],
             'www.'                  => ['https://www.short.test/abc', true],
             'a trailing dot'        => ['https://short.test./abc', true],
@@ -110,13 +110,19 @@ final class OwnTest extends TestCase
             'a scheme-relative URL' => ['//short.test/abc', false],
             'a path'                => ['/abc', false],
             'empty'                 => ['', false],
-            'unparsable'            => ['http:///abc', false],
-            // Read as a browser reads it, whatever parse_url() makes of the raw string.
+            'unparsable'            => ['https://[short.test]/abc', false],
+            // Read as a browser reads it.
+            'extra slashes'         => ['https:///short.test/abc', true],
+            'no slashes'            => ['https:short.test/abc', true],
+            'an IPv4 as one number' => ['http://2130706433/abc', true],
+            'a hex IPv4 part'       => ['http://0x7f.1/abc', true],
             'a backslash path'      => ['https://short.test\\abc', true],
             'a backslash, then @'   => ['https://short.test\\@example.com/', true],
             'a stranger, backslash' => ['https://example.com\\@short.test/', false],
             'an encoded letter'     => ['https://sh%6Frt.test/abc', true],
             'an encoded dot'        => ['https://short%2etest/abc', true],
+            'an encoded capital'    => ['https://sh%4Frt.test/abc', true],
+            'an encoded colon'      => ['https://short.test%3A80/abc', false],
             'a tab in the host'     => ["https://short.test\t/abc", true],
             'a newline in the host' => ["https://sho\nrt.test/abc", true],
             'padded'                => [" \x00https://short.test/abc\n", true],
@@ -127,6 +133,8 @@ final class OwnTest extends TestCase
     #[DataProvider('urls')]
     public function test_owns_takes_absolute_urls_only(string $url, bool $own): void
     {
+        config(['site-hosts.extra' => ['127.0.0.1']]);
+
         $this->assertSame($own, SiteHosts::owns($url));
     }
 

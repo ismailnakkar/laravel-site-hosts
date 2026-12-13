@@ -118,4 +118,20 @@ final class TrustHostsTest extends TestCase
         $this->assertNotContains('^(www\.)?cdn\.main\.test\.?$', SiteHosts::trustedHosts());
         $this->get('https://cdn.main.test/_host')->assertBadRequest();
     }
+
+    public function test_a_path_only_asset_url_adds_nothing(): void
+    {
+        config(['app.asset_url' => '/static']);
+
+        $this->assertNotContains('^(www\.)?static\.?$', SiteHosts::trustedHosts());
+        $this->get('https://static/_host')->assertBadRequest();
+    }
+
+    public function test_a_scheme_relative_asset_url_s_host_is_trusted(): void
+    {
+        config(['app.asset_url' => '//cdn.main.test']);
+
+        $this->assertContains('^(www\.)?cdn\.main\.test\.?$', SiteHosts::trustedHosts());
+        $this->get('https://cdn.main.test/_host')->assertOk();
+    }
 }

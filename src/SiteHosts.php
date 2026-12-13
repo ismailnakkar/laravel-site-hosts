@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use LogicException;
+use Uri\WhatWg\Url as WhatWgUrl;
 
 /** The app's hosts, read from config on every call so a change applies at once. */
 final class SiteHosts
@@ -17,14 +18,15 @@ final class SiteHosts
     /** Folded in own-host matching only: a link on www. is still the app's, a request there is another host. */
     private const string WWW = 'www.';
 
-    /** What a browser's URL parser strips from both ends of a URL: C0 controls and the space. */
-    private const string URL_PADDING = "\x00..\x20";
-
-    /** What a browser's URL parser drops wherever it sits in a URL. */
-    private const array URL_DROPPED = ["\t", "\n", "\r"];
-
     /** A host, then a port or a bare colon, the host bracketed when an IPv6 literal. */
     private const string HOST_AND_PORT = '~\A(?<host>\[[^\]]*\]|[^:\[\]]*)(?::[0-9]*)?\z~';
+
+    /** What Route::getDomain() strips from a route's domain. */
+    private const array ROUTE_DOMAIN_SCHEMES = ['http://', 'https://'];
+
+    private const string ROLES_KEY = 'site-hosts.roles';
+
+    private const string EXTRA_KEY = 'site-hosts.extra';
 
     /** Its address, null when unset; throws a LogicException naming the key when set but not canonical. */
     public static function find(Role $role): ?Address
@@ -104,15 +106,14 @@ final class SiteHosts
     }
 
     /**
-     * Whether an absolute URL, one with a scheme and a host, is on one of own(), its host read as a browser reads an
-     * http(s) URL's: padding, tabs and newlines dropped, a backslash a slash, the host percent-decoded. A URL with no
-     * host (magnet:) is not.
+     * Whether an absolute URL, one with a scheme and a host, is on one of own(), its host read by the WHATWG URL parser
+     * a browser runs. A URL with no host (magnet:) is not.
      */
     public static function owns(string $url): bool
     {
-        $parts = parse_url(self::asBrowserReads($url));
+        $host = WhatWgUrl::parse($url)?->getAsciiHost();
 
-        return is_array($parts) && isset($parts['scheme'], $parts['host']) && self::ownsHost(rawurldecode($parts['host']));
+        return $host !== null && self::ownsHost($host);
     }
 
     /** Whether a host (a port allowed) is one of own(), folding an IDN or full-width form, case, a trailing dot and one www. */
@@ -132,7 +133,7 @@ final class SiteHosts
      */
     public static function trustedHosts(): array
     {
-        $served = [self::looseHost(config('app.asset_url')), self::looseHost(config('horizon.domain'))];
+        $served = [self::assetHost(), self::horizonHost()];
 
         return array_values(array_map(
             self::pattern(...),
@@ -146,25 +147,21 @@ final class SiteHosts
         return '^(' . preg_quote(self::WWW) . ')?' . preg_quote($host) . '\.?$';
     }
 
-    /**
-     * The host of a value read as Laravel reads it: a URL (ASSET_URL may carry a path) or a bare host (a route domain),
-     * folded; null when unset or hostless.
-     */
-    private static function looseHost(mixed $value): ?string
+    /** ASSET_URL's host, folded: Laravel takes the value as a URL root, so a path alone (`/static`) has none. */
+    private static function assetHost(): ?string
     {
-        if (! is_string($value) || $value === '') {
-            return null;
-        }
-
-        $host = str_contains($value, '://') ? parse_url($value, PHP_URL_HOST) : strtok($value, '/');
+        $url = config('app.asset_url');
+        $host = is_string($url) ? parse_url($url, PHP_URL_HOST) : null;
 
         return is_string($host) ? self::fold($host) : null;
     }
 
-    /** The URL as a browser's parser takes it in, so parse_url() finds the host the browser would open. */
-    private static function asBrowserReads(string $url): string
+    /** Horizon's domain, folded, read as Route::getDomain() reads a route's: a bare host or a URL. */
+    private static function horizonHost(): ?string
     {
-        return str_replace('\\', '/', str_replace(self::URL_DROPPED, '', trim($url, self::URL_PADDING)));
+        $domain = config('horizon.domain');
+
+        return is_string($domain) ? self::fold(Str::before(str_replace(self::ROUTE_DOMAIN_SCHEMES, '', $domain), '/')) : null;
     }
 
     /** @return list<Role> Host's cases, then each registered enum's */
@@ -172,9 +169,9 @@ final class SiteHosts
     {
         $roles = Host::cases();
 
-        foreach ((array)config('site-hosts.roles', []) as $enum) {
+        foreach ((array)config(self::ROLES_KEY, []) as $enum) {
             if (! is_string($enum) || ! enum_exists($enum) || ! is_subclass_of($enum, Role::class)) {
-                throw new LogicException('site-hosts.roles must list enums implementing ' . Role::class . '; got ' . get_debug_type($enum) . '.');
+                throw new LogicException(sprintf('%s must list enums implementing %s; got %s.', self::ROLES_KEY, Role::class, get_debug_type($enum)));
             }
 
             array_push($roles, ...$enum::cases());
@@ -186,7 +183,7 @@ final class SiteHosts
     /** @return list<string> */
     private static function extra(): array
     {
-        $extra = config('site-hosts.extra') ?? [];
+        $extra = config(self::EXTRA_KEY) ?? [];
 
         if (! is_array($extra) || ! array_is_list($extra)) {
             throw self::refusedExtra($extra);
@@ -205,7 +202,8 @@ final class SiteHosts
     private static function refusedExtra(mixed $value): LogicException
     {
         return new LogicException(sprintf(
-            'site-hosts.extra must list bare hosts: lowercase (an IDN host in punycode), with no scheme, port or trailing dot; got %s.',
+            '%s must list bare hosts: lowercase (an IDN host in punycode), with no scheme, port or trailing dot; got %s.',
+            self::EXTRA_KEY,
             is_string($value) ? '"' . $value . '"' : get_debug_type($value),
         ));
     }

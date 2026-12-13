@@ -21,7 +21,7 @@
         "issues": "https://github.com/ismailnakkar/laravel-site-hosts/issues"
     },
     "require": {
-        "php": "^8.4",
+        "php": "^8.5",
         "ext-intl": "*",
         "laravel/framework": "^13.0"
     },
