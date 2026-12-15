@@ -37,7 +37,7 @@ jobs:
           extensions: intl
           coverage: none
 
-      # Testbench's Laravel 13.0, the prefer-lowest floor, has advisories; only advisory blocking is turned off.
+      # The lowest leg installs the declared floor, Laravel 13.10, which has advisories: only advisory blocking is off.
       - run: composer update --${{ matrix.deps }} --prefer-dist --no-interaction --no-progress
         env:
           COMPOSER_POLICY_ADVISORIES_BLOCK: ${{ matrix.deps == 'prefer-lowest' && '0' || '1' }}

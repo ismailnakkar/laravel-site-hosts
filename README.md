@@ -13,7 +13,7 @@ It also gives the patterns for Laravel's `TrustHosts`.
 
 ## Requirements
 
-PHP 8.5+ with `intl`, and Laravel 13. Your app must also:
+PHP 8.5+ with `intl`, and Laravel 13.10+. Your app must also:
 
 - **Set every host a route names**, wherever artisan boots. Routes load on every boot, `composer install`'s
   `package:discover` and CI's `key:generate` included, and `SiteHosts::get()` throws on an unset host. Give CI the same
@@ -225,6 +225,10 @@ $this->get('https://stranger.test/')->assertBadRequest();
 The package's own suite: `composer check` (Pint, PHPStan, PHPUnit; no database).
 
 ## Upgrading
+
+### From 1.2
+
+1.3 requires Laravel 13.10 or newer; nothing else changes.
 
 ### From 1.1
 
