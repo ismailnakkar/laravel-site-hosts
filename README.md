@@ -25,7 +25,7 @@ PHP 8.5+ with `intl`, and Laravel 13.10+. Your app must also:
 ## Install
 
 ```bash
-composer require ismailnakkar/laravel-site-hosts:^1.2
+composer require ismailnakkar/laravel-site-hosts
 ```
 
 The provider only merges the config. To change it (to register your own hosts' enum, say), publish it:
